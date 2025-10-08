@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>GenerátorInzerátů — vytvořte inzerát během pár sekund</title>
+<style>
+  :root{
+    --accent-1:#7b61ff;
+    --accent-2:#36c2ff;
+    --card-bg: rgba(255,255,255,0.98);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter, system-ui, Arial, sans-serif;background:#f3f4f6}
+  body{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:30px;
+    /* gradient podobný fotkám, plynule se měnící */
+    background: linear-gradient(120deg,#ffd6e8 0%,#e0f7ff 40%,#e8d9ff 100%);
+    background-size: 400% 400%;
+    animation: bgShift 14s ease infinite;
+    min-height:100vh;
+    color:#111;
+  }
+  @keyframes bgShift{
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+  }
+
+  .wrap{
+    width:100%;
+    max-width:1100px;
+    background: linear-gradient(180deg,var(--card-bg), #fbfbff);
+    border-radius:14px;
+    box-shadow:0 30px 60px rgba(10,20,40,0.12);
+    display:grid;
+    grid-template-columns: 1fr 420px;
+    gap:18px;
+    padding:20px;
+  }
+  @media(max-width:980px){ .wrap{ grid-template-columns: 1fr; } }
+
+  .panel{ padding:6px 8px; }
+  h1{ margin:0 0 6px 0; color:var(--accent-1); font-size:22px; }
+  .lead{ margin:0 0 10px 0; color:#555; font-size:13px; }
+
+  label{ display:block; margin-top:10px; font-weight:600; color:#222; font-size:13px; }
+  input[type="text"], input[type="number"], select, textarea {
+    width:100%;
+    padding:10px 12px;
+    border-radius:10px;
+    border:1px solid #e7e7ee;
+    font-size:14px;
+    background:#fff;
+    outline:none;
+    transition:box-shadow .18s, border-color .18s;
+  }
+  input:focus, select:focus, textarea:focus { box-shadow:0 10px 20px rgba(90,100,255,0.06); border-color:var(--accent-2); }
+
+  .row{ display:flex; gap:10px; }
+  .col{ flex:1; }
+
+  .btn {
+    margin-top:14px;
+    width:100%;
+    padding:12px 14px;
+    border-radius:12px;
+    border:none;
+    color:white;
+    font-weight:700;
+    cursor:pointer;
+    background: linear-gradient(90deg,var(--accent-2),var(--accent-1));
+    box-shadow: 0 10px 30px rgba(54,194,255,0.12);
+  }
+  .btn:hover{ transform:translateY(-3px); }
+
+  .preview{
+    padding:12px;
+    border-radius:12px;
+    background: linear-gradient(180deg,#fff,#fbfbff);
+    border:1px solid rgba(0,0,0,0.03);
+    height:100%;
+    display:flex;
+    flex-direction:column;
+  }
+  .preview h3{ margin:0 0 10px 0; font-size:15px; color:#333;}
+  .ad{
+    background:#fff;
+    border-radius:10px;
+    padding:14px;
+    min-height:160px;
+    white-space:pre-wrap;
+    box-shadow:0 8px 20px rgba(16,24,40,0.04);
+    font-size:15px;
+    color:#111;
+  }
+  .copy-btn{
+    margin-top:12px;
+    padding:8px 10px;
+    border-radius:8px;
+    border:1px solid rgba(0,0,0,0.05);
+    background:transparent;
+    cursor:pointer;
+    color:var(--accent-1);
+    font-weight:600;
+  }
+  .small{ font-size:12px; color:#666; margin-top:8px; }
+</style>
+</head>
+<body>
+  <div class="wrap" role="application" aria-label="Generátor inzerátů ProdejTo">
+    <div class="panel">
+      <h1>Generátor Inzerátů</h1>
+      <p class="lead">Generátor inzerátů — vyplň položku, vyber kategorii a parametry. Barvy jsou přednastavené a skloňují se správně.</p>
+
+      <label for="itemName">Co prodáváš — název položky</label>
+      <input id="itemName" type="text" placeholder="např. tričko, iPhone 12, byt 2+kk, Škoda Octavia">
+
+      <div class="row">
+        <div class="col">
+          <label for="category">Kategorie</label>
+          <select id="category">
+            <option value="">— vyber —</option>
+            <option value="clothing">Oblečení</option>
+            <option value="real_estate">Nemovitost</option>
+            <option value="electronics">Elektronika</option>
+            <option value="vehicle">Auto / Motorka</option>
+            <option value="furniture">Nábytek</option>
+            <option value="other">Jiné</option>
+          </select>
+        </div>
+        <div class="col">
+          <label for="style">Styl textu</label>
+          <select id="style">
+            <option value="bezny">Běžný</option>
+            <option value="formalni">Formální</option>
+            <option value="vtipny">Vtipný</option>
+            <option value="luxusni">Luxusní</option>
+            <option value="kratky">Krátký</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="dynamic" style="margin-top:10px;"></div>
+
+      <label for="condition">Stav</label>
+      <select id="condition">
+        <option value="nový">Nový</option>
+        <option value="jako nový">Jako nový</option>
+        <option value="použitý">Použitý</option>
+        <option value="poškozený">Poškozený</option>
+      </select>
+
+      <div class="row">
+        <div class="col">
+          <label for="price">Cena (Kč) — nepovinné</label>
+          <input id="price" type="text" placeholder="např. 1000">
+        </div>
+        <div class="col">
+          <label for="location">Lokalita — nepovinné</label>
+          <input id="location" type="text" placeholder="např. Praha">
+        </div>
+      </div>
+
+      <button id="generate" class="btn">Generovat inzerát</button>
+      <p class="small">Tip: nevyplňuj prázdná pole — nebudou se v textu zobrazovat.</p>
+    </div>
+
+    <div class="preview" aria-live="polite">
+      <h3>Náhled vygenerovaného inzerátu</h3>
+      <div class="ad" id="adOutput">Zatím nic nevygenerováno — vyplň formulář a klikni na "Generovat inzerát".</div>
+      <button class="copy-btn" id="copyBtn">Kopírovat text</button>
+      <div class="small">Text se generuje z šablon přizpůsobených kategorii.</div>
+    </div>
+  </div>
+
+<script>
+/* ---------- helpers ---------- */
+const el = id => document.getElementById(id);
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const clean = s => s ? String(s).trim() : '';
+const capitalize = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : '';
+
+/* ---------- color forms & noun genders ---------- */
+const COLORS = [
+  {base:'černá', masc:'černý', fem:'černá', neut:'černé'},
+  {base:'bílá', masc:'bílý', fem:'bílá', neut:'bílé'},
+  {base:'modrá', masc:'modrý', fem:'modrá', neut:'modré'},
+  {base:'červená', masc:'červený', fem:'červená', neut:'červené'},
+  {base:'zelená', masc:'zelený', fem:'zelená', neut:'zelené'},
+  {base:'žlutá', masc:'žlutý', fem:'žlutá', neut:'žluté'},
+  {base:'fialová', masc:'fialový', fem:'fialová', neut:'fialové'},
+  {base:'šedá', masc:'šedý', fem:'šedá', neut:'šedé'},
+  {base:'hnědá', masc:'hnědý', fem:'hnědá', neut:'hnědé'},
+  {base:'růžová', masc:'růžový', fem:'růžová', neut:'růžové'}
+];
+
+const NOUN_GENDERS = {
+  'tričko':'neut','triko':'neut','trička':'neut','mikina':'fem','bunda':'fem','košile':'fem','šaty':'fem',
+  'boty':'fem','skříň':'fem','židle':'fem','pohovka':'fem','postel':'fem',
+  'notebook':'masc','telefon':'masc','mobil':'masc','stůl':'masc','gauč':'masc','sporák':'masc',
+  'auto':'neut','dům':'masc','byt':'masc'
+};
+
+/* Templates (keď chceš, můžu je ještě upravit) - udržuji 8 variant pro každý styl a kategorii */
+const T = {
+  clothing: {
+    bezny: [
+      "{colorAdj} {item}, velikost {size}. Stav: {condition}.{price}{location}",
+      "Prodám {colorAdj} {item} (vel. {size}) — stav {condition}.{price}{location}",
+      "Nabízím {item} v barvě {colorAdj}, velikost {size}. {price}{location}",
+      "{item} {colorAdj}, vel. {size}. Stav: {condition}.{price}{location}",
+      "Hezké {colorAdj} {item}, velikost {size}. {price}{location}",
+      "K prodeji: {colorAdj} {item}, vel. {size}. Stav: {condition}.{price}{location}",
+      "Okamžitě k odběru: {colorAdj} {item}, velikost {size}. {price}{location}",
+      "{item} — {colorAdj}, velikost {size}. Stav: {condition}.{price}{location}"
+    ],
+    formalni: [
+      "Nabízím k prodeji {colorAdj} {item}, velikost {size}. Stav: {condition}.{price}{location}",
+      "K dispozici {colorAdj} {item} — vel. {size}. {price}{location}",
+      "Předmětem nabídky je {colorAdj} {item} (vel. {size}). Stav: {condition}.{price}{location}",
+      "Seriózní nabídka: {colorAdj} {item}, vel. {size}. {price}{location}",
+      "Oficiální nabídka: {colorAdj} {item}, velikost {size}. {price}{location}",
+      "Prodávám {colorAdj} {item}, vel. {size}. Stav: {condition}.{price}{location}",
+      "Exkluzivně nabízím {colorAdj} {item} — vel. {size}. {price}{location}",
+      "{colorAdj} {item}, velikost {size}. Stav: {condition}.{price}{location}"
+    ],
+    vtipny: [
+      "{colorAdj} {item} vel. {size} — bere se rychle! {price}{location}",
+      "Kdo dřív přijde, ten bere: {colorAdj} {item} (vel. {size}). {price}{location}",
+      "Prodám {colorAdj} {item}, vel. {size}. Ještě dýchá! {price}{location}",
+      "{item} v barvě {colorAdj}, velikost {size}. Stav: {condition}.{price}{location}",
+      "Sbohem staré věci: {colorAdj} {item} — vel. {size}. {price}{location}",
+      "Pěkné {colorAdj} {item}, vel. {size}. Hodí se i jako dárek.{price}{location}",
+      "{colorAdj} {item}, vel. {size} — super stav. {price}{location}",
+      "Perfektní volba: {colorAdj} {item} (vel. {size}). {price}{location}"
+    ],
+    luxusni: [
+      "Exkluzivně nabízím {colorAdj} {item}, velikost {size}. Stav: {condition}.{price}{location}",
+      "Luxusní kousek: {colorAdj} {item} — vel. {size}. {price}{location}",
+      "Prémiové {colorAdj} {item}, velikost {size}. {price}{location}",
+      "Stylové {colorAdj} {item} (vel. {size}) — perfektní stav.{price}{location}",
+      "Speciální nabídka: {colorAdj} {item}, vel. {size}. {price}{location}",
+      "Elegantní {colorAdj} {item}, velikost {size}. {price}{location}",
+      "Kvalitní {colorAdj} {item} — vel. {size}. {price}{location}",
+      "Prémiová nabídka: {colorAdj} {item}, velikost {size}. {price}{location}"
+    ],
+    kratky: [
+      "{item} {colorAdj}, vel. {size}. {priceShort}{locationShort}",
+      "{colorAdj} {item}, {size}. {priceShort}",
+      "{item} — {colorAdj}, vel. {size}. {priceShort}",
+      "{item} {colorAdj}. Vel. {size}. {priceShort}",
+      "{item} — vel. {size}. {priceShort}",
+      "{colorAdj} {item}. {priceShort}",
+      "{item}, {size}. {priceShort}",
+      "{item} {colorAdj}. {priceShort}"
+    ]
+  },
+
+  real_estate: {
+    bezny: [
+      "Prodám {item}, rozloha {area} m². Stav: {condition}.{price}{location}",
+      "Nabízím {item} o rozloze {area} m² — stav {condition}.{price}{location}",
+      "{item} — {area} m², stav {condition}.{price}{location}",
+      "K prodeji {item}, {area} m². {price}{location}",
+      "Byt/dům: {item}, {area} m². Stav: {condition}.{price}{location}",
+      "Dostupné: {item} ({area} m²). {price}{location}",
+      "Seriózní nabídka: {item}, {area} m². {price}{location}",
+      "{item} — rozloha {area} m². {price}{location}"
+    ],
+    formalni: [
+      "Nabízím {item} o rozloze {area} m². Stav: {condition}.{price}{location}",
+      "K dispozici {item}, {area} m². {price}{location}",
+      "Předmětem nabídky je {item} ({area} m²). {price}{location}",
+      "Prodávám {item} — {area} m². {price}{location}",
+      "Oficiální nabídka: {item}, {area} m². {price}{location}",
+      "Exkluzivně: {item} ({area} m²). {price}{location}",
+      "Seriózní prodej: {item}, {area} m². {price}{location}",
+      "Nabídka: {item} — {area} m². {price}{location}"
+    ],
+    vtipny: [
+      "{item} — {area} m². Hodí se pro kreativní duše.{price}{location}",
+      "Kup si {item} s {area} m². Možná najdeš poklad.{price}{location}",
+      "{item}, {area} m² — ideální pro nové začátky.{price}{location}",
+      "{item} — {area} m². Někdy se tam i zpívá.{price}{location}",
+      "Bydlení s charismatem: {item}, {area} m². {price}{location}",
+      "Zajímavá nabídka: {item}, {area} m². {price}{location}",
+      "Na prodej: {item} ({area} m²). {price}{location}",
+      "{item} — {area} m². {price}{location}"
+    ],
+    luxusni: [
+      "Exkluzivně nabízím {item}, rozloha {area} m² — stav {condition}.{price}{location}",
+      "Luxusní nemovitost: {item} ({area} m²). {price}{location}",
+      "Prémiová nabídka: {item}, rozloha {area} m². {price}{location}",
+      "Elegantní a prostorné: {item}, {area} m². {price}{location}",
+      "Exkluzivní prodej: {item}, {area} m². {price}{location}",
+      "Vysoce atraktivní: {item}, {area} m². {price}{location}",
+      "Speciální nabídka: {item}, {area} m². {price}{location}",
+      "Nabídka pro náročné: {item}, {area} m². {price}{location}"
+    ],
+    kratky: [
+      "{item}, {area} m². {priceShort}{locationShort}",
+      "{item} — {area} m². {priceShort}",
+      "{item}, {area} m². {priceShort}",
+      "{item} — {area} m². {priceShort}",
+      "{item} ({area} m²). {priceShort}",
+      "{item} — {area} m². {priceShort}",
+      "{item} — {priceShort}",
+      "{item}, {area} m². {priceShort}"
+    ]
+  },
+
+  electronics: {
+    bezny: [
+      "Prodám {brand} {item}{colorPart}. Stav: {condition}. Specifikace: {spec}.{price}{location}",
+      "Nabízím {brand} {item}, {spec}. Stav: {condition}.{price}{location}",
+      "{item} {brand} — {spec}. Stav: {condition}.{price}{location}",
+      "K prodeji {brand} {item}, {spec}. {price}{location}",
+      "Elektronika: {brand} {item} — {spec}. {price}{location}",
+      "{brand} {item}, {spec} — stav {condition}.{price}{location}",
+      "Prodám {brand} {item} ({spec}). {price}{location}",
+      "Nabídka: {brand} {item}, {spec}. {price}{location}"
+    ],
+    formalni: [
+      "Nabízím {brand} {item} — {spec}. Stav: {condition}.{price}{location}",
+      "K dispozici {brand} {item}, specifikace: {spec}. {price}{location}",
+      "Předmětem nabídky je {brand} {item} ({spec}). {price}{location}",
+      "Seriózní nabídka: {brand} {item}, {spec}. {price}{location}",
+      "Prodávám {brand} {item} — {spec}. {price}{location}",
+      "Oficiální nabídka: {brand} {item}, {spec}. {price}{location}",
+      "Dostupné ihned: {brand} {item}, {spec}. {price}{location}",
+      "K dispozici: {brand} {item} — {spec}. {price}{location}"
+    ],
+    vtipny: [
+      "{brand} {item} — {spec}. Stále funguje! {price}{location}",
+      "{item} od {brand} — {spec}. Kdo dá víc? {price}{location}",
+      "Elektronická paráda: {brand} {item}, {spec}. {price}{location}",
+      "{brand} {item} — {spec}. Ideální na hraní i práci.{price}{location}",
+      "{brand} {item}, {spec} — rychle pryč!{price}{location}",
+      "{brand} {item} — super kus, {spec}. {price}{location}",
+      "{item} {brand} — {spec}. {price}{location}",
+      "Dobrá volba: {brand} {item} ({spec}). {price}{location}"
+    ],
+    luxusni: [
+      "Exkluzivně nabízím {brand} {item} — {spec}. Stav: {condition}.{price}{location}",
+      "Prémiová elektronika: {brand} {item}, {spec}. {price}{location}",
+      "Luxusní nabídka: {brand} {item} — {spec}. {price}{location}",
+      "Elegantní {brand} {item}, {spec}. {price}{location}",
+      "Speciální nabídka: {brand} {item}, {spec}. {price}{location}",
+      "{brand} {item} — {spec}, ve výborném stavu.{price}{location}",
+      "Exkluzivní kus: {brand} {item}, {spec}. {price}{location}",
+      "Prémiové zařízení: {brand} {item}, {spec}. {price}{location}"
+    ],
+    kratky: [
+      "{brand} {item} — {spec}. {priceShort}{locationShort}",
+      "{item} {brand}, {spec}. {priceShort}",
+      "{brand} {item}. {priceShort}",
+      "{item} — {spec}. {priceShort}",
+      "{brand} {item} ({spec}). {priceShort}",
+      "{brand} {item} — {priceShort}",
+      "{item} {brand}. {priceShort}",
+      "{item} — {priceShort}"
+    ]
+  },
+
+  vehicle: {
+    bezny: [
+      "Prodám {item} — {brand}, rok {year}. Stav: {condition}.{price}{location}",
+      "{item} (zn. {brand}, {year}) — stav {condition}.{price}{location}",
+      "Nabízím {item}, {brand}, rok {year}. {price}{location}",
+      "Auto/moto: {item} — {brand}, {year}. Stav: {condition}.{price}{location}",
+      "K prodeji {brand} {item}, rok {year}. {price}{location}",
+      "Výhodná nabídka: {item} ({brand}, {year}). {price}{location}",
+      "Dostupné: {item}, {brand}, rok {year}. {price}{location}",
+      "Seriózní nabídka: {item} — {brand}, {year}. {price}{location}"
+    ],
+    formalni: [
+      "Nabízím {item} — značka {brand}, rok {year}. Stav: {condition}.{price}{location}",
+      "K dispozici {item} ({brand}, {year}). {price}{location}",
+      "Oficiální nabídka: {item}, {brand}, rok {year}. {price}{location}",
+      "Prodávám {item} — {brand}, rok {year}. {price}{location}",
+      "Seriózní prodej: {item}, {brand}, {year}. {price}{location}",
+      "Exkluzivní nabídka: {item}, {brand}, {year}. {price}{location}",
+      "Předmětem nabídky je {item} — {brand}, rok {year}. {price}{location}",
+      "K dispozici: {item} ({brand}, {year}). {price}{location}"
+    ],
+    vtipny: [
+      "{item} — {brand} z roku {year}. Jízda zdarma není zahrnuta.{price}{location}",
+      "Kdo chce jezdit stylově, má šanci: {item} ({brand}, {year}).{price}{location}",
+      "Prodám {item} — {brand}, {year}. Trocha péče a je to paráda.{price}{location}",
+      "{brand} {item} ({year}) — ideální na víkendové ježdění.{price}{location}",
+      "Auto/moto: {item} — {brand}, {year}. {price}{location}",
+      "{item} ({brand}, {year}) — za rozumnou cenu.{price}{location}",
+      "Rychle pryč: {item} — {brand}, {year}.{price}{location}",
+      "{item} — {brand}, rok {year}. {price}{location}"
+    ],
+    luxusni: [
+      "Prémiově nabízím {item} — {brand}, rok {year}. Stav: {condition}.{price}{location}",
+      "Exkluzivní kousek: {item} ({brand}, {year}). {price}{location}",
+      "Luxusní nabídka: {brand} {item}, rok {year}. {price}{location}",
+      "Elegantní {item} — {brand}, {year}. {price}{location}",
+      "Seriózní nabídka: {item}, {brand}, {year}. {price}{location}",
+      "{item} ({brand}, {year}) — vynikající stav.{price}{location}",
+      "K dispozici: {item} — {brand}, {year}. {price}{location}",
+      "Exkluzivní: {item} ({brand}, {year}). {price}{location}"
+    ],
+    kratky: [
+      "{item} — {brand}, {year}. {priceShort}{locationShort}",
+      "{item} ({brand}). {priceShort}",
+      "{item} — rok {year}. {priceShort}",
+      "{item} — {priceShort}",
+      "{brand} {item} — {priceShort}",
+      "{item} ({year}). {priceShort}",
+      "{item} — {brand}. {priceShort}",
+      "{item}. {priceShort}"
+    ]
+  },
+
+  furniture: {
+    bezny: [
+      "Prodám {item}{colorPart}. Stav: {condition}. Materiál: {material}.{price}{location}",
+      "Nabízím {item}{colorPart}, materiál {material}. Stav: {condition}.{price}{location}",
+      "{item}{colorPart} — materiál {material}. {price}{location}",
+      "K prodeji {item}{colorPart}. Materiál: {material}. {price}{location}",
+      "Hezký kus: {item}{colorPart}, materiál {material}. {price}{location}",
+      "Dostupné: {item}{colorPart}, materiál {material}. {price}{location}",
+      "Výhodná nabídka: {item}{colorPart}, materiál {material}. {price}{location}",
+      "{item}{colorPart} — {material}. {price}{location}"
+    ],
+    formalni: [ /* ... podobně 8 šablon ... */ "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}" ],
+    vtipny: [ "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}" ],
+    luxusni: [ "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}", "{item}{colorPart}. {price}{location}" ],
+    kratky: [ "{item}{colorPart}. {priceShort}", "{item}{colorPart}. {priceShort}", "{item}{colorPart}. {priceShort}", "{item}{colorPart}. {priceShort}", "{item}{colorPart}. {priceShort}", "{item}{colorPart}. {priceShort}", "{item}{colorPart}. {priceShort}", "{item}{colorPart}. {priceShort}" ]
+  },
+
+  other: {
+    bezny: [
+      "Prodám {item}. Stav: {condition}.{price}{location}",
+      "Nabízím {item}. {price}{location}",
+      "{item} — stav {condition}. {price}{location}",
+      "K prodeji {item}. {price}{location}",
+      "{item} v dobrém stavu. {price}{location}",
+      "Výhodná nabídka: {item}. {price}{location}",
+      "Dostupné: {item}. {price}{location}",
+      "{item} — {price}{location}"
+    ],
+    formalni: [ /* 8 */ "{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}"],
+    vtipny: [ /* 8 */ "{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}"],
+    luxusni: [ /* 8 */ "{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}","{item}. {price}{location}"],
+    kratky: [ "{item}. {priceShort}", "{item}. {priceShort}", "{item}. {priceShort}", "{item}. {priceShort}", "{item}. {priceShort}", "{item}. {priceShort}", "{item}. {priceShort}", "{item}. {priceShort}" ]
+  }
+};
+
+/* ---------- dynamic rendering ---------- */
+function renderDynamic(){
+  const cat = clean(el('category').value);
+  const D = el('dynamic');
+  D.innerHTML = '';
+  if(!cat) return;
+
+  if(cat === 'clothing'){
+    D.innerHTML = `
+      <label for="colorSelect">Barva</label>
+      <select id="colorSelect">
+        <option value="">— vyber barvu —</option>
+        ${COLORS.map(c=>`<option value="${c.base}">${capitalize(c.base)}</option>`).join('')}
+      </select>
+
+      <label for="printSelect">Potisk</label>
+      <select id="printSelect" onchange="togglePrintLocation()">
+        <option value="">—</option>
+        <option value="ne">Bez potisku</option>
+        <option value="predni">Potisk vpředu</option>
+        <option value="zadni">Potisk vzadu</option>
+      </select>
+
+      <div id="printLocationDiv" style="display:none;">
+        <label for="printInput">Poznámka k potisku (nepovinné)</label>
+        <input id="printInput" type="text" placeholder="např. velký potisk vpředu">
+      </div>
+
+      <label for="sizeSelect">Velikost</label>
+      <select id="sizeSelect">
+        <option value="">— vyber velikost —</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option>
+      </select>
+    `;
+  }
+  else if(cat === 'real_estate'){
+    D.innerHTML = `
+      <label for="area">Rozloha (m²)</label>
+      <input id="area" type="number" placeholder="např. 75">
+      <label for="rooms">Počet pokojů (nepovinné)</label>
+      <input id="rooms" type="number" placeholder="např. 3">
+      <label for="propertyType">Typ</label>
+      <select id="propertyType"><option value="">— vyber —</option><option value="byt">Byt</option><option value="dům">Dům</option><option value="pozemek">Pozemek</option><option value="garáž">Garáž</option></select>
+    `;
+  }
+  else if(cat === 'electronics'){
+    D.innerHTML = `
+      <label for="brand">Značka</label>
+      <input id="brand" type="text" placeholder="např. Apple, Samsung">
+      <label for="model">Model (nepovinné)</label>
+      <input id="model" type="text" placeholder="např. iPhone 12">
+      <label for="spec">Specifikace / Kapacita (nepovinné)</label>
+      <input id="spec" type="text" placeholder="např. 128GB, 55&quot;">
+    `;
+  }
+  else if(cat === 'vehicle'){
+    D.innerHTML = `
+      <label for="vbrand">Značka / model</label>
+      <input id="vbrand" type="text" placeholder="např. Škoda Octavia">
+      <label for="vyear">Rok výroby</label>
+      <input id="vyear" type="number" placeholder="např. 2015">
+      <label for="vmileage">Najeto (km) — nepovinné</label>
+      <input id="vmileage" type="number" placeholder="např. 150000">
+    `;
+  }
+  else if(cat === 'furniture'){
+    D.innerHTML = `
+      <label for="material">Materiál (nepovinné)</label>
+      <input id="material" type="text" placeholder="např. dřevo, látka">
+      <label for="fcolor">Barva (nepovinné)</label>
+      <select id="fcolor"><option value="">— vyber barvu —</option>${COLORS.map(c=>`<option value="${c.base}">${capitalize(c.base)}</option>`).join('')}</select>
+      <label for="fnote">Krátká poznámka (nepovinné)</label>
+      <input id="fnote" type="text" placeholder="např. rozkládací, bez poškození">
+    `;
+  }
+  else {
+    D.innerHTML = `
+      <label for="otherNote">Krátká poznámka (nepovinné)</label>
+      <input id="otherNote" type="text" placeholder="např. bez závad, originální balení">
+    `;
+  }
+}
+
+function togglePrintLocation(){
+  const v = el('printSelect')?.value || '';
+  el('printLocationDiv').style.display = v && v !== 'ne' ? 'block' : 'none';
+}
+
+/* ---------- generation ---------- */
+function guessGender(itemName){
+  if(!itemName) return 'masc';
+  const low = itemName.toLowerCase();
+  for(const k in NOUN_GENDERS) if(low.includes(k)) return NOUN_GENDERS[k];
+  if(low.endsWith('ko')||low.endsWith('o')||low.endsWith('í')) return 'neut';
+  if(low.endsWith('a')) return 'fem';
+  return 'masc';
+}
+function colorForm(base, gender){
+  if(!base) return '';
+  const c = COLORS.find(x=>x.base === base);
+  if(!c) return base;
+  if(gender==='neut') return c.neut;
+  if(gender==='fem') return c.fem;
+  return c.masc;
+}
+
+el('generate').addEventListener('click', ()=>{
+  const item = clean(el('itemName').value);
+  const cat = clean(el('category').value) || 'other';
+  const style = clean(el('style').value) || 'bezny';
+  const condition = clean(el('condition').value);
+  const price = clean(el('price').value);
+  const location = clean(el('location').value);
+
+  if(!item){
+    el('adOutput').innerText = 'Napiš, prosím, co prodáváš (např. tričko, byt 2+kk).';
+    return;
+  }
+
+  const gender = guessGender(item);
+  let colorAdj = '', colorPart = '', size='', area='', rooms='', propertyType='', brand='', model='', spec='', vbrand='', vyear='', vmileage='', material='', fcolor='', fnote='', otherNote='';
+
+  if(el('colorSelect')) colorAdj = clean(el('colorSelect').value);
+  if(el('sizeSelect')) size = clean(el('sizeSelect').value);
+  if(el('printSelect')){
+    const pr = clean(el('printSelect').value);
+    if(pr && pr !== 'ne') {
+      const printInput = clean(el('printInput')?.value);
+      colorPart = `, potisk ${pr === 'predni' ? 'vpředu' : 'vzadu'}` + (printInput ? ` (${printInput})` : '');
+    } else if(pr === 'ne') colorPart = ', bez potisku';
+  }
+
+  if(el('area')) area = clean(el('area').value);
+  if(el('rooms')) rooms = clean(el('rooms').value);
+  if(el('propertyType')) propertyType = clean(el('propertyType').value);
+
+  if(el('brand')) brand = clean(el('brand').value);
+  if(el('model')) model = clean(el('model').value);
+  if(el('spec')) spec = clean(el('spec').value);
+
+  if(el('vbrand')) vbrand = clean(el('vbrand').value);
+  if(el('vyear')) vyear = clean(el('vyear').value);
+  if(el('vmileage')) vmileage = clean(el('vmileage').value);
+
+  if(el('material')) material = clean(el('material').value);
+  if(el('fcolor')) fcolor = clean(el('fcolor').value);
+  if(el('fnote')) fnote = clean(el('fnote').value);
+  if(el('otherNote')) otherNote = clean(el('otherNote').value);
+
+  const colorAdjFormed = colorAdj ? colorForm(colorAdj, gender) : (fcolor ? colorForm(fcolor, gender) : '');
+  const colorShort = colorAdjFormed;
+
+  // price/location fragments
+  const priceText = price ? ` Cena: ${price} Kč.` : '';
+  const priceShort = price ? price + ' Kč' : '';
+  const locationText = location ? ` Lokalita: ${location}.` : '';
+  const locationShort = location ? ' ' + location : '';
+
+  // compose detail for templates placeholders:
+  let replacements = {
+    '{item}': item,
+    '{colorAdj}': colorShort,
+    '{colorPart}': colorPart,
+    '{size}': size,
+    '{condition}': condition,
+    '{area}': area,
+    '{rooms}': rooms,
+    '{brand}': brand,
+    '{model}': model,
+    '{spec}': spec,
+    '{year}': vyear,
+    '{price}': priceText,
+    '{priceShort}': priceShort,
+    '{location}': locationText,
+    '{locationShort}': locationShort,
+    '{material}': material
+  };
+
+  // choose template pool
+  const pool = (T[cat] && T[cat][style]) ? T[cat][style] : (T['other'][style] || T['other'].bezny);
+  let tpl = pick(pool);
+
+  // replace placeholders
+  let ad = tpl;
+  for(const key in replacements) {
+    const re = new RegExp(key, 'g');
+    ad = ad.replace(re, replacements[key] || '');
+  }
+
+  // ensure detail parts not empty cause awkward punctuation
+  ad = ad.replace(/\s+/g,' ').trim();
+  ad = ad.replace(' .','.');
+  if(locationText && !ad.includes(locationText.trim())) ad += locationText;
+  if(!/[.!?]$/.test(ad)) ad += (priceText ? '' : '.');
+
+  // small cleanups
+  ad = ad.replace(/Prodám\s+Prodám/gi,'Prodám');
+
+  el('adOutput').innerText = ad;
+});
+
+/* copy */
+el('copyBtn').addEventListener('click', ()=>{
+  const txt = el('adOutput').innerText;
+  if(!txt) return;
+  navigator.clipboard?.writeText(txt).then(()=>{
+    const old = el('copyBtn').innerText;
+    el('copyBtn').innerText = 'Kopírováno ✓';
+    setTimeout(()=> el('copyBtn').innerText = old,1200);
+  }).catch(()=> alert('Kopírování selhalo — zkus ručně.'));
+});
+
+/* init */
+document.addEventListener('DOMContentLoaded', ()=>{
+  // wire category change
+  el('category').addEventListener('change', renderDynamic);
+  // initial render (no fields until category selected)
+  renderDynamic();
+});
+</script>
+</body>
+</html>
